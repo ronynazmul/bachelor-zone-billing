@@ -1,0 +1,78 @@
+name: Android APK & AAB Release Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      production_url:
+        description: 'Production Vercel URL for the Capacitor Android app (e.g., https://bachelor-zone-billing.vercel.app)'
+        required: false
+        default: ''
+
+jobs:
+  verify-and-build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java JDK 21 (Required by Capacitor 9 / Android Gradle Plugin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run TypeScript Check & Security/Financial Unit Tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Sync Capacitor Android Native Assets
+        env:
+          CAPACITOR_SERVER_URL: ${{ github.event.inputs.production_url || vars.PRODUCTION_APP_URL }}
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Decode Release Keystore (if configured in GitHub Secrets)
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/bzb-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/bzb-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build Release APK & Play Store AAB
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease bundleRelease
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachelor-zone-billing-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+
+      - name: Upload Release APK & AAB Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachelor-zone-billing-release-packages
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab

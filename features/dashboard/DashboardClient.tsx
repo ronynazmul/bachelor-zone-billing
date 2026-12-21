@@ -1,0 +1,526 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  AlertCircle,
+  ArrowUpRight,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  Coins,
+  CreditCard,
+  PartyPopper,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  TrendingDown,
+  TrendingUp,
+  Users,
+  Utensils,
+} from 'lucide-react';
+import { useAppPreferences } from '@/components/providers/AppPreferencesProvider';
+import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+import { formatBDT, toBengaliDigits } from '@/lib/utils';
+import type { MemberBillingSummary } from '@/lib/finance/engine';
+
+export interface DashboardClientProps {
+  mode: 'onboarding' | 'pending_approval' | 'active';
+  userId: string;
+  userEmail: string | null;
+  userFullName: string;
+  userPhone: string | null;
+  availableMesses?: Array<{ id: string; name: string; slug: string }>;
+  messName?: string;
+  asOfDate?: string;
+  isMessAdmin?: boolean;
+  personalSummary?: MemberBillingSummary | null;
+  messMetrics?: {
+    mealRate: number;
+    activeMembersCount: number;
+    totalMessConsumedMeals: number;
+    totalMarketAndGasExpenses: number;
+    upcomingShoppingDuty: {
+      shoppingDate: string;
+      memberName: string;
+      responsibility: string;
+    } | null;
+    pendingRequestsCount: number;
+    upcomingEventsCount: number;
+  };
+}
+
+export function DashboardClient({
+  mode,
+  userId,
+  userEmail,
+  userFullName,
+  userPhone,
+  availableMesses = [],
+  messName,
+  asOfDate,
+  personalSummary,
+  messMetrics,
+}: DashboardClientProps) {
+  const router = useRouter();
+  const { lang, t, triggerSound } = useAppPreferences();
+
+  // Bootstrap Primary Admin / Join Mess onboarding states
+  const [newMessName, setNewMessName] = useState('DIU Bachelor Zone Mess');
+  const [newMessSlug, setNewMessSlug] = useState('diu-bachelor-zone');
+  const [adminLoginCode, setAdminLoginCode] = useState('ADMIN-BZB-01');
+  const [contactPhone, setContactPhone] = useState(userPhone ?? '');
+  const [joiningDate, setJoiningDate] = useState(new Date().toISOString().slice(0, 10));
+  const [selectedJoinMessId, setSelectedJoinMessId] = useState(availableMesses[0]?.id ?? '');
+  const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  async function handleBootstrapMess(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    setBusy(true);
+    try {
+      const res = await fetch('/api/admin/bootstrap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messName: newMessName,
+          messSlug: newMessSlug,
+          adminLoginCode,
+          contactPhone,
+          contactEmail: userEmail ?? '',
+          joiningDate,
+        }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error ?? 'Failed to initialize mess');
+      }
+      triggerSound('approved');
+      router.refresh();
+    } catch (err) {
+      triggerSound('error');
+      setErrorMsg(err instanceof Error ? err.message : 'Bootstrap failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleJoinExistingMess(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedJoinMessId) return;
+    setErrorMsg(null);
+    setBusy(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.from('mess_memberships').insert({
+        mess_id: selectedJoinMessId,
+        user_id: userId,
+        role: 'member',
+        approval_status: 'pending',
+        membership_status: 'pending',
+      });
+      if (error) throw error;
+      triggerSound('request_submitted');
+      router.refresh();
+    } catch (err) {
+      triggerSound('error');
+      setErrorMsg(err instanceof Error ? err.message : 'Could not submit join request');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (mode === 'pending_approval') {
+    return (
+      <div className="max-w-2xl mx-auto mt-8 glass-card rounded-3xl p-8 text-center">
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center mb-5">
+          <Clock className="w-8 h-8 text-amber-300" />
+        </div>
+        <h1 className="text-2xl font-extrabold text-white">{t.auth.pendingApprovalTitle}</h1>
+        {messName && (
+          <p className="mt-1 text-sm font-semibold text-sky-400">
+            {lang === 'bn' ? `মেস: ${messName}` : `Mess: ${messName}`}
+          </p>
+        )}
+        <p className="mt-4 text-sm text-slate-300 leading-relaxed">{t.auth.pendingApprovalBody}</p>
+      </div>
+    );
+  }
+
+  if (mode === 'onboarding') {
+    return (
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="glass-card rounded-3xl p-6 sm:p-8">
+          <h1 className="text-2xl font-extrabold text-white">
+            {lang === 'bn'
+              ? `স্বাগতম, ${userFullName}! আপনার মেস যুক্ত করুন`
+              : `Welcome, ${userFullName}! Connect to Your Mess`}
+          </h1>
+          <p className="text-sm text-slate-300 mt-1">
+            {lang === 'bn'
+              ? 'বিদ্যমান মেসে সদস্যপদের আবেদন করুন অথবা প্রাইমারি অ্যাডমিন হিসেবে নতুন মেস ও অ্যাডমিন ইউজার আইডি সেটআপ করুন।'
+              : 'Request membership in an existing Mess, or initialize a new Mess as the Primary Administrator.'}
+          </p>
+
+          {errorMsg && (
+            <div className="mt-4 flex items-center gap-2 p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs text-rose-200">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+            {availableMesses.length > 0 && (
+              <form
+                onSubmit={handleJoinExistingMess}
+                className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4"
+              >
+                <h2 className="text-base font-bold text-sky-300">
+                  {lang === 'bn' ? '১. বিদ্যমান মেসে যোগ দিন' : '1. Join an Existing Mess'}
+                </h2>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    {lang === 'bn' ? 'মেস নির্বাচন করুন' : 'Select Mess Group'}
+                  </label>
+                  <select
+                    value={selectedJoinMessId}
+                    onChange={(e) => setSelectedJoinMessId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                  >
+                    {availableMesses.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full py-2.5 rounded-xl text-sm font-bold text-white btn-glossy"
+                >
+                  {lang === 'bn' ? 'সদস্যপদের রিকোয়েস্ট পাঠান' : 'Submit Membership Request'}
+                </button>
+              </form>
+            )}
+
+            <form
+              onSubmit={handleBootstrapMess}
+              className="p-6 rounded-2xl bg-slate-900/70 border border-amber-500/30 space-y-4"
+            >
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-amber-400" />
+                <h2 className="text-base font-bold text-amber-300">
+                  {lang === 'bn'
+                    ? 'প্রাইমারি অ্যাডমিন ও নতুন মেস সেটআপ'
+                    : 'Initialize New Mess as Primary Admin'}
+                </h2>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  {lang === 'bn' ? 'মেসের নাম' : 'Mess Name'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newMessName}
+                  onChange={(e) => setNewMessName(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    {lang === 'bn' ? 'মেস স্লাগ (URL কোড)' : 'Mess Slug'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newMessSlug}
+                    onChange={(e) => setNewMessSlug(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    {lang === 'bn' ? 'ফিক্সড অ্যাডমিন User ID' : 'Fixed Admin User ID'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={adminLoginCode}
+                    onChange={(e) => setAdminLoginCode(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-amber-200 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    {lang === 'bn' ? 'অ্যাডমিন মোবাইল নম্বর' : 'Admin BD Mobile'}
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="017XXXXXXXX"
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    {lang === 'bn' ? 'বিলিং শুরুর তারিখ' : 'Billing Start Date'}
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={joiningDate}
+                    onChange={(e) => setJoiningDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 shadow-lg"
+              >
+                {busy
+                  ? '...'
+                  : lang === 'bn'
+                    ? 'মেস ও প্রাইমারি অ্যাডমিন চালু করুন'
+                    : 'Create Mess & Activate Primary Admin'}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ACTIVE DASHBOARD — All 18 Real Calculated Cards + Natural Bengali/English Summary Banner (Part 08)
+  const summary = personalSummary ?? {
+    memberId: userId,
+    fullName: userFullName,
+    lunchMeals: 0,
+    dinnerMeals: 0,
+    totalConsumedMeals: 0,
+    mealOffCount: 0,
+    mealCost: 0,
+    sharedUtilityCost: 0,
+    separateEventCost: 0,
+    otherApprovedCharges: 0,
+    totalPayable: 0,
+    confirmedDeposited: 0,
+    pendingDeposited: 0,
+    netBalance: 0,
+    refundableAmount: 0,
+    outstandingAmount: 0,
+    settlementStatus: 'settled' as const,
+  };
+
+  const metrics = messMetrics ?? {
+    mealRate: 0,
+    activeMembersCount: 0,
+    totalMessConsumedMeals: 0,
+    totalMarketAndGasExpenses: 0,
+    upcomingShoppingDuty: null,
+    pendingRequestsCount: 0,
+    upcomingEventsCount: 0,
+  };
+
+  const fmtNum = (n: number) => (lang === 'bn' ? toBengaliDigits(n) : String(n));
+
+  const cards = [
+    {
+      label: t.dashboard.cards.totalMeals,
+      value: fmtNum(summary.totalConsumedMeals),
+      icon: Utensils,
+      accent: 'text-sky-400',
+    },
+    {
+      label: t.dashboard.cards.totalMealOff,
+      value: fmtNum(summary.mealOffCount),
+      icon: CalendarClock,
+      accent: 'text-rose-400',
+    },
+    {
+      label: t.dashboard.cards.lunchMeals,
+      value: fmtNum(summary.lunchMeals),
+      icon: Utensils,
+      accent: 'text-amber-300',
+    },
+    {
+      label: t.dashboard.cards.dinnerMeals,
+      value: fmtNum(summary.dinnerMeals),
+      icon: Utensils,
+      accent: 'text-indigo-300',
+    },
+    {
+      label: t.dashboard.cards.currentMealRate,
+      value: formatBDT(metrics.mealRate, lang),
+      icon: Coins,
+      accent: 'text-cyan-300',
+    },
+    {
+      label: t.dashboard.cards.personalMealCost,
+      value: formatBDT(summary.mealCost, lang),
+      icon: Coins,
+      accent: 'text-sky-300',
+    },
+    {
+      label: t.dashboard.cards.sharedBill,
+      value: formatBDT(summary.sharedUtilityCost, lang),
+      icon: CreditCard,
+      accent: 'text-purple-300',
+    },
+    {
+      label: t.dashboard.cards.eventCharges,
+      value: formatBDT(summary.separateEventCost, lang),
+      icon: PartyPopper,
+      accent: 'text-pink-300',
+    },
+    {
+      label: t.dashboard.cards.totalPayable,
+      value: formatBDT(summary.totalPayable, lang),
+      icon: TrendingUp,
+      accent: 'text-orange-300',
+    },
+    {
+      label: t.dashboard.cards.totalDeposited,
+      value: formatBDT(summary.confirmedDeposited, lang),
+      icon: CheckCircle2,
+      accent: 'text-emerald-400',
+    },
+    {
+      label: t.dashboard.cards.remainingBalance,
+      value: formatBDT(summary.outstandingAmount, lang),
+      icon: TrendingDown,
+      accent: summary.outstandingAmount > 0 ? 'text-rose-400' : 'text-slate-400',
+    },
+    {
+      label: t.dashboard.cards.refundableBalance,
+      value: formatBDT(summary.refundableAmount, lang),
+      icon: ArrowUpRight,
+      accent: summary.refundableAmount > 0 ? 'text-emerald-400' : 'text-slate-400',
+    },
+    {
+      label: t.dashboard.cards.activeMembers,
+      value: fmtNum(metrics.activeMembersCount),
+      icon: Users,
+      accent: 'text-sky-300',
+    },
+    {
+      label: t.dashboard.cards.messTotalMeals,
+      value: fmtNum(metrics.totalMessConsumedMeals),
+      icon: Utensils,
+      accent: 'text-teal-300',
+    },
+    {
+      label: t.dashboard.cards.totalMarketExpenses,
+      value: formatBDT(metrics.totalMarketAndGasExpenses, lang),
+      icon: ShoppingBag,
+      accent: 'text-amber-300',
+    },
+    {
+      label: t.dashboard.cards.upcomingShoppingDuty,
+      value: metrics.upcomingShoppingDuty
+        ? `${metrics.upcomingShoppingDuty.shoppingDate} (${metrics.upcomingShoppingDuty.memberName})`
+        : lang === 'bn'
+          ? 'নির্ধারিত নেই'
+          : 'None scheduled',
+      icon: ShoppingBag,
+      accent: 'text-indigo-300',
+    },
+    {
+      label: t.dashboard.cards.pendingRequests,
+      value: fmtNum(metrics.pendingRequestsCount),
+      icon: Clock,
+      accent: metrics.pendingRequestsCount > 0 ? 'text-amber-400' : 'text-slate-400',
+    },
+    {
+      label: t.dashboard.cards.upcomingEvents,
+      value: fmtNum(metrics.upcomingEventsCount),
+      icon: PartyPopper,
+      accent: 'text-fuchsia-300',
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Personal Narrative Summary Banner (Part 08 exact format) */}
+      <div className="glass-card rounded-3xl p-6 sm:p-7 border border-sky-400/30 bg-gradient-to-br from-slate-900/90 via-indigo-950/50 to-emerald-950/40">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30">
+              <Sparkles className="w-3.5 h-3.5" />
+              {t.dashboard.liveUpToDate}: {asOfDate}
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white mt-2">
+              {t.dashboard.welcome}, {userFullName}
+            </h1>
+          </div>
+
+          <div className="px-4 py-2.5 rounded-2xl bg-slate-950/70 border border-slate-800 text-right">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">
+              {t.dashboard.cards.currentMealRate}
+            </p>
+            <p className="text-xl font-black text-emerald-400">
+              {formatBDT(metrics.mealRate, lang)}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-sm font-medium text-slate-100 bg-slate-950/55 border border-slate-800/80 rounded-2xl p-4">
+          <p>{t.dashboard.summarySentenceMeals(fmtNum(summary.totalConsumedMeals))}</p>
+          <p>{t.dashboard.summarySentenceOff(fmtNum(summary.mealOffCount))}</p>
+          <p className="text-orange-300">
+            {t.dashboard.summarySentencePayable(formatBDT(summary.totalPayable, lang))}
+          </p>
+          <p className="text-sky-300">
+            {t.dashboard.summarySentenceDeposited(formatBDT(summary.confirmedDeposited, lang))}
+          </p>
+          <p
+            className={
+              summary.refundableAmount > 0
+                ? 'text-emerald-400 font-bold'
+                : summary.outstandingAmount > 0
+                  ? 'text-rose-400 font-bold'
+                  : 'text-emerald-300 font-bold'
+            }
+          >
+            {summary.refundableAmount > 0
+              ? t.dashboard.summarySentenceRefund(formatBDT(summary.refundableAmount, lang))
+              : summary.outstandingAmount > 0
+                ? t.dashboard.summarySentenceDue(formatBDT(summary.outstandingAmount, lang))
+                : t.dashboard.summarySentenceSettled}
+          </p>
+        </div>
+      </div>
+
+      {/* All 18 Live Database Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {cards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <div key={card.label} className="glass-card glass-card-3d rounded-2xl p-5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-slate-400">{card.label}</p>
+                <div className="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-center">
+                  <Icon className={`w-4 h-4 ${card.accent}`} />
+                </div>
+              </div>
+              <p className={`mt-3 text-xl font-extrabold truncate ${card.accent}`}>{card.value}</p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

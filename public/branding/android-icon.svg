@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="and-bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="50%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+    <linearGradient id="and-roof" x1="224" y1="220" x2="800" y2="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="and-bowl" x1="270" y1="560" x2="754" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="and-gold" x1="420" y1="410" x2="604" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#and-bg)"/>
+  <!-- Safe-zone centered foreground (66% adaptive icon zone) -->
+  <path d="M512 232L244 432H318L512 288L706 432H780L512 232Z" fill="url(#and-roof)"/>
+  <circle cx="512" cy="508" r="88" fill="url(#and-gold)" stroke="#FEF08A" stroke-width="8"/>
+  <text x="512" y="544" text-anchor="middle" font-family="system-ui, sans-serif" font-size="104" font-weight="900" fill="#0F172A">৳</text>
+  <path d="M286 574H738C742 694 644 784 512 784C380 784 282 694 286 574Z" fill="url(#and-bowl)"/>
+  <rect x="392" y="804" width="240" height="30" rx="15" fill="url(#and-roof)"/>
+  <circle cx="716" cy="736" r="62" fill="#10B981" stroke="#0F172A" stroke-width="12"/>
+  <path d="M688 736L708 756L748 714" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

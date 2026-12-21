@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bzb-bg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="45%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+    <linearGradient id="bzb-roof" x1="112" y1="96" x2="400" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="bzb-bowl" x1="156" y1="256" x2="356" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="55%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="bzb-gold" x1="210" y1="195" x2="306" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <linearGradient id="bzb-gloss" x1="80" y1="40" x2="280" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="bzb-glow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#06B6D4" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded 3D Squircle App Frame -->
+  <rect x="28" y="28" width="456" height="456" rx="112" fill="url(#bzb-bg)" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="6"/>
+  <!-- Top Gloss Reflection -->
+  <path d="M140 31H372C431.6 31 481 80.4 481 140V165C392 125 224 132 31 205V140C31 80.4 80.4 31 140 31Z" fill="url(#bzb-gloss)"/>
+
+  <!-- Shared Mess Roof / Protective FinTech Shield Arch -->
+  <g filter="url(#bzb-glow)">
+    <path d="M256 96L108 206C100 212 104 225 114 225H150L256 146L362 225H398C408 225 412 212 404 206L256 96Z" fill="url(#bzb-roof)"/>
+    <!-- Windows representing shared bachelor rooms -->
+    <rect x="234" y="168" width="18" height="18" rx="4" fill="#38BDF8" fill-opacity="0.9"/>
+    <rect x="260" y="168" width="18" height="18" rx="4" fill="#A855F7" fill-opacity="0.9"/>
+  </g>
+
+  <!-- Warm Steam / Smart Ledger Signal Waves -->
+  <path d="M214 242C214 228 226 222 226 208" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" stroke-opacity="0.8"/>
+  <path d="M298 242C298 228 286 222 286 208" stroke="#10B981" stroke-width="7" stroke-linecap="round" stroke-opacity="0.8"/>
+
+  <!-- Golden BDT Taka (৳) FinTech Coin Rising from the Meal Bowl -->
+  <g filter="url(#bzb-glow)">
+    <circle cx="256" cy="252" r="46" fill="url(#bzb-gold)" stroke="#FEF08A" stroke-width="4"/>
+    <text x="256" y="271" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans Bengali', sans-serif" font-size="54" font-weight="900" fill="#0F172A">৳</text>
+  </g>
+
+  <!-- Smart Meal Bowl + Billing Check Ledger Curve -->
+  <g filter="url(#bzb-glow)">
+    <path d="M136 286H376C378 350 326 398 256 398C186 398 134 350 136 286Z" fill="url(#bzb-bowl)"/>
+    <!-- Glass Highlight on Bowl -->
+    <path d="M158 302H354C350 318 336 330 256 330C176 330 162 318 158 302Z" fill="#FFFFFF" fill-opacity="0.22"/>
+    <!-- Base Stand / Equal-Split Balance Bar -->
+    <rect x="192" y="408" width="128" height="16" rx="8" fill="url(#bzb-roof)"/>
+  </g>
+
+  <!-- Meal ON Verified Check Badge -->
+  <circle cx="364" cy="372" r="34" fill="#10B981" stroke="#0F172A" stroke-width="6"/>
+  <path d="M349 372L360 383L381 360" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

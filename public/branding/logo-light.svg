@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 160" fill="none">
+  <defs>
+    <linearGradient id="bzb-light-roof" x1="20" y1="20" x2="140" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="50%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#9333EA"/>
+    </linearGradient>
+    <linearGradient id="bzb-light-bowl" x1="30" y1="84" x2="130" y2="138" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#0891B2"/>
+    </linearGradient>
+    <linearGradient id="bzb-light-gold" x1="60" y1="54" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Icon Emblem -->
+  <rect x="12" y="12" width="136" height="136" rx="34" fill="#F8FAFC" stroke="#0284C7" stroke-opacity="0.3" stroke-width="3"/>
+  <path d="M80 32L34 66H47L80 42L113 66H126L80 32Z" fill="url(#bzb-light-roof)"/>
+  <circle cx="80" cy="78" r="16" fill="url(#bzb-light-gold)"/>
+  <text x="80" y="85" text-anchor="middle" font-family="system-ui, sans-serif" font-size="19" font-weight="900" fill="#FFFFFF">৳</text>
+  <path d="M42 90H118C118 112 102 126 80 126C58 126 42 112 42 90Z" fill="url(#bzb-light-bowl)"/>
+  <rect x="60" y="130" width="40" height="6" rx="3" fill="url(#bzb-light-roof)"/>
+
+  <!-- Typography for Light Theme -->
+  <text x="172" y="76" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="40" font-weight="800" fill="#0F172A" letter-spacing="-0.5">Bachelor Zone <tspan fill="#4F46E5">Billing</tspan></text>
+  <text x="174" y="114" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans Bengali', sans-serif" font-size="19" font-weight="600" fill="#475569">Smart Mess Management &amp; Billing • স্মার্ট মেস বিলিং</text>
+</svg>

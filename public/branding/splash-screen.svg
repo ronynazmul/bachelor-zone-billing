@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" fill="none">
+  <defs>
+    <radialGradient id="splash-glow-1" cx="0.25" cy="0.2" r="0.6">
+      <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="splash-glow-2" cx="0.8" cy="0.75" r="0.6">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="splash-roof" x1="360" y1="620" x2="720" y2="790" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="splash-bowl" x1="380" y1="840" x2="700" y2="1010" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="splash-gold" x1="480" y1="740" x2="600" y2="860" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1080" height="1920" fill="#020617"/>
+  <rect width="1080" height="1920" fill="url(#splash-glow-1)"/>
+  <rect width="1080" height="1920" fill="url(#splash-glow-2)"/>
+
+  <!-- Center 3D Glass Card Emblem -->
+  <rect x="330" y="590" width="420" height="420" rx="104" fill="#0F172A" fill-opacity="0.88" stroke="#38BDF8" stroke-opacity="0.4" stroke-width="5"/>
+  <path d="M540 652L394 762H432L540 682L648 762H686L540 652Z" fill="url(#splash-roof)"/>
+  <circle cx="540" cy="804" r="46" fill="url(#splash-gold)" stroke="#FEF08A" stroke-width="4"/>
+  <text x="540" y="824" text-anchor="middle" font-family="system-ui, sans-serif" font-size="54" font-weight="900" fill="#0F172A">৳</text>
+  <path d="M416 840H664C666 904 612 952 540 952C468 952 414 904 416 840Z" fill="url(#splash-bowl)"/>
+  <rect x="476" y="962" width="128" height="16" rx="8" fill="url(#splash-roof)"/>
+
+  <!-- Brand Titles -->
+  <text x="540" y="1120" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="64" font-weight="900" fill="#F8FAFC">Bachelor Zone <tspan fill="#38BDF8">Billing</tspan></text>
+  <text x="540" y="1185" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="30" font-weight="600" fill="#94A3B8">Smart Mess Management &amp; Billing System</text>
+  <text x="540" y="1238" text-anchor="middle" font-family="system-ui, 'Noto Sans Bengali', sans-serif" font-size="28" font-weight="600" fill="#34D399">ব্যাচেলর ও মেস ব্যবস্থাপনার স্মার্ট সমাধান (৳)</text>
+  <text x="540" y="1790" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" font-weight="500" fill="#64748B">Version 5.0 • Powered by Supabase</text>
+</svg>
