@@ -1,6 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
-const appUrl = process.env.CAPACITOR_SERVER_URL;
+const appUrl =
+  process.env.CAPACITOR_SERVER_URL || 'https://bachelor-zone-billing.vercel.app';
 
 const config: CapacitorConfig = {
   appId: 'com.bachelorzone.billing',
