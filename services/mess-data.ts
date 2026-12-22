@@ -73,7 +73,7 @@ export async function getLiveMessSnapshot(params: {
     supabase.from('mess_groups').select('*').eq('id', params.messId).maybeSingle(),
     supabase
       .from('mess_memberships')
-      .select('*, profiles(id, full_name, email, phone, avatar_url)')
+      .select('*, profiles:user_id(id, full_name, email, phone, avatar_url)')
       .eq('mess_id', params.messId),
     supabase
       .from('meal_records')

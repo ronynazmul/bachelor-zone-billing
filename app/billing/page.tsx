@@ -38,7 +38,7 @@ export default async function BillingPage() {
         .eq('member_id', ctx.userId),
       supabase
         .from('mess_memberships')
-        .select('user_id, profiles(full_name)')
+        .select('user_id, profiles:user_id(full_name)')
         .eq('mess_id', messId)
         .eq('approval_status', 'approved')
         .eq('membership_status', 'active'),

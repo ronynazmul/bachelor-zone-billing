@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '@/components/branding/BrandLogo';
 import { useAppPreferences } from '@/components/providers/AppPreferencesProvider';
-import { Ambient3DBackdrop, Tilt3DCard } from '@/components/ui/ThreeDMotion';
+import { Ambient3DBackdrop } from '@/components/ui/ThreeDMotion';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 
@@ -424,7 +424,7 @@ export function AppShell({
               )}
 
               <div className="grid grid-cols-3 gap-3">
-                {navItems.map((item, idx) => {
+                {navItems.map((item) => {
                   const Icon = item.icon;
                   const active = pathname === item.href;
                   return (
@@ -435,25 +435,23 @@ export function AppShell({
                         triggerSound('click');
                         setHubOpen(false);
                       }}
+                      className="block rounded-2xl p-3.5 glass-card glass-card-3d text-center"
                     >
-                      <Tilt3DCard
-                        maxTilt={14}
-                        depthZ={14}
-                        delay={idx * 0.02}
-                        className={cn(
-                          'rounded-2xl p-3.5 flex flex-col items-center text-center gap-2 h-full',
-                          active ? 'border-sky-400/60 bg-sky-500/15' : ''
-                        )}
-                      >
+                      <div className="flex flex-col items-center gap-2">
                         <div
                           className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${item.color} flex items-center justify-center text-slate-950 shadow-lg`}
                         >
                           <Icon className="w-5 h-5 stroke-[2.3]" />
                         </div>
-                        <span className="text-[11px] font-bold text-slate-100 leading-tight line-clamp-2">
+                        <span
+                          className={cn(
+                            'text-[11px] font-bold leading-tight line-clamp-2',
+                            active ? 'text-sky-300' : 'text-slate-100'
+                          )}
+                        >
                           {item.label}
                         </span>
-                      </Tilt3DCard>
+                      </div>
                     </Link>
                   );
                 })}

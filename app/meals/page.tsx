@@ -39,7 +39,7 @@ export default async function MealsPage(props: {
   const [{ data: memberships }, { data: mealRecords }, { data: myRequests }] = await Promise.all([
     supabase
       .from('mess_memberships')
-      .select('user_id, joining_date, billing_start_date, initial_meal_status, profiles(full_name)')
+      .select('user_id, joining_date, billing_start_date, initial_meal_status, profiles:user_id(full_name)')
       .eq('mess_id', messId)
       .eq('approval_status', 'approved')
       .eq('membership_status', 'active')

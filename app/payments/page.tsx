@@ -26,7 +26,7 @@ export default async function PaymentsPage() {
       .limit(100),
     supabase
       .from('mess_memberships')
-      .select('user_id, profiles(full_name)')
+      .select('user_id, profiles:user_id(full_name)')
       .eq('mess_id', messId)
       .eq('approval_status', 'approved')
       .eq('membership_status', 'active'),

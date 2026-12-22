@@ -27,6 +27,8 @@ AS $$
 DECLARE
   v_uid UUID := auth.uid();
   v_mess_id UUID;
+  v_day DATE;
+  v_month_end DATE;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Authentication required to bootstrap primary administrator.';
@@ -80,6 +82,17 @@ BEGIN
     p_joining_date, p_joining_date, 'ON',
     v_uid, NOW()
   );
+
+  v_month_end := (date_trunc('month', p_joining_date)::DATE + INTERVAL '1 month - 1 day')::DATE;
+  v_day := p_joining_date;
+  WHILE v_day <= v_month_end LOOP
+    INSERT INTO public.meal_records (mess_id, member_id, meal_date, meal_type, status, meal_count, source, updated_by)
+    VALUES
+      (v_mess_id, v_uid, v_day, 'lunch',  'ON', 1, 'default_sheet', v_uid),
+      (v_mess_id, v_uid, v_day, 'dinner', 'ON', 1, 'default_sheet', v_uid)
+    ON CONFLICT (mess_id, member_id, meal_date, meal_type) DO NOTHING;
+    v_day := v_day + 1;
+  END LOOP;
 
   INSERT INTO public.app_settings (mess_id, updated_by)
   VALUES (v_mess_id, v_uid);

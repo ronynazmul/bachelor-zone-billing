@@ -31,7 +31,7 @@ export default async function AdminPage() {
       .maybeSingle(),
     supabase
       .from('mess_memberships')
-      .select('*, profiles(id, full_name, email, phone)')
+      .select('*, profiles:user_id(id, full_name, email, phone)')
       .eq('mess_id', messId)
       .order('created_at', { ascending: false }),
     supabase

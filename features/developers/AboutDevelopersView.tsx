@@ -18,8 +18,14 @@ import { BrandLogo } from '@/components/branding/BrandLogo';
 import { useAppPreferences } from '@/components/providers/AppPreferencesProvider';
 import { APP_CONFIG, DEVELOPER_TEAM, type DeveloperConstantProfile } from '@/lib/constants/app';
 
-function DeveloperPortrait({ dev }: { dev: DeveloperConstantProfile }) {
-  const [imgMissing, setImgMissing] = useState(false);
+function DeveloperPortrait({
+  dev,
+  hasUploadedFile,
+}: {
+  dev: DeveloperConstantProfile;
+  hasUploadedFile: boolean;
+}) {
+  const [imgMissing, setImgMissing] = useState(!hasUploadedFile);
   const initials = dev.name
     .split(' ')
     .filter((p) => p.toLowerCase() !== 'md')
@@ -54,7 +60,11 @@ function DeveloperPortrait({ dev }: { dev: DeveloperConstantProfile }) {
   );
 }
 
-export function AboutDevelopersView() {
+export function AboutDevelopersView({
+  existingPhotos = {},
+}: {
+  existingPhotos?: Record<string, boolean>;
+}) {
   const { lang, toggleLang, reducedMotion, triggerSound } = useAppPreferences();
 
   return (
@@ -134,7 +144,7 @@ export function AboutDevelopersView() {
                 <Award className="w-5 h-5 text-amber-300" />
               </div>
 
-              <DeveloperPortrait dev={dev} />
+              <DeveloperPortrait dev={dev} hasUploadedFile={Boolean(existingPhotos[dev.id])} />
 
               <div className="text-center mt-6 space-y-2">
                 <h2 className="text-2xl font-black text-white tracking-tight">{dev.name}</h2>

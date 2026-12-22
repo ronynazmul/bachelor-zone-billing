@@ -27,7 +27,7 @@ export default async function SchedulesPage() {
     supabase.from('cooking_schedules').select('*').eq('mess_id', messId),
     supabase
       .from('mess_memberships')
-      .select('user_id, profiles(full_name)')
+      .select('user_id, profiles:user_id(full_name)')
       .eq('mess_id', messId)
       .eq('approval_status', 'approved')
       .eq('membership_status', 'active'),
