@@ -130,7 +130,7 @@ export default function LoginPage() {
           </button>
         </div>
 
-        <Tilt3DCard maxTilt={6} depthZ={12} className="rounded-[30px] p-6 sm:p-8">
+        <Tilt3DCard maxTilt={5} depthZ={0} className="rounded-[30px] p-6 sm:p-8">
           <div className="flex flex-col items-center text-center mb-5">
             <motion.div
               animate={reducedMotion ? undefined : { y: [0, -5, 0], rotateY: [-6, 6, -6] }}

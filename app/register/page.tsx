@@ -200,7 +200,7 @@ export default function RegisterPage() {
           </button>
         </div>
 
-        <Tilt3DCard maxTilt={6} depthZ={12} className="rounded-[30px] p-6 sm:p-8">
+        <Tilt3DCard maxTilt={5} depthZ={0} className="rounded-[30px] p-6 sm:p-8">
           <div className="flex flex-col items-center text-center mb-4">
             <BrandLogo variant="icon" size="md" className="mb-3" />
             <h1 className="text-xl sm:text-2xl font-black text-white">{t.auth.registerTitle}</h1>

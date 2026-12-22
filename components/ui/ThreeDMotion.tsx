@@ -108,9 +108,13 @@ export function Tilt3DCard({
           className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity duration-300 z-0"
         />
 
-        {/* Z-Axis Elevated Foreground Content */}
+        {/* Z-Axis Foreground Content (flat hit-plane when depthZ === 0 for forms) */}
         <div
-          style={{ transform: `translateZ(${depthZ}px)`, transformStyle: 'preserve-3d' }}
+          style={
+            depthZ > 0
+              ? { transform: `translateZ(${depthZ}px)`, transformStyle: 'preserve-3d' }
+              : undefined
+          }
           className="relative z-10"
         >
           {children}
