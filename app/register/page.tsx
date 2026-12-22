@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Globe2, Home, Lock, Mail, Phone, User } from 'lucide-react';
 import { BrandLogo } from '@/components/branding/BrandLogo';
 import { useAppPreferences } from '@/components/providers/AppPreferencesProvider';
+import { Ambient3DBackdrop, Tilt3DCard } from '@/components/ui/ThreeDMotion';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { isValidBangladeshPhone, normalizeBangladeshPhone } from '@/lib/validators';
 
@@ -70,6 +71,11 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
+      const appOrigin =
+        process.env.NEXT_PUBLIC_APP_URL && !process.env.NEXT_PUBLIC_APP_URL.includes('localhost')
+          ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')
+          : window.location.origin;
+
       const signUpPayload =
         authChannel === 'phone'
           ? {
@@ -87,7 +93,7 @@ export default function RegisterPage() {
               email: email.trim(),
               password,
               options: {
-                emailRedirectTo: `${window.location.origin}/dashboard`,
+                emailRedirectTo: `${appOrigin}/auth/callback?next=/dashboard`,
                 data: {
                   full_name: fullName.trim(),
                   phone: normalizedPhone,
@@ -131,8 +137,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center px-4 py-10">
-      <div className="w-full max-w-lg glass-card rounded-3xl p-7 sm:p-8">
+    <div className="min-h-screen flex flex-col justify-center items-center px-4 py-8 relative">
+      <Ambient3DBackdrop />
+      <Tilt3DCard maxTilt={7} depthZ={16} className="w-full max-w-lg rounded-[30px] p-6 sm:p-8">
         <div className="flex items-center justify-between mb-6">
           <Link href="/">
             <BrandLogo variant="header-dark" size="sm" />
@@ -316,7 +323,7 @@ export default function RegisterPage() {
             {t.auth.loginBtn}
           </Link>
         </p>
-      </div>
+      </Tilt3DCard>
     </div>
   );
 }

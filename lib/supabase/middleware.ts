@@ -46,6 +46,7 @@ export async function updateSupabaseSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isPublicPath =
     PUBLIC_PATHS.has(pathname) ||
+    pathname.startsWith('/auth/callback') ||
     pathname.startsWith('/api/auth') ||
     pathname.startsWith('/api/cron') ||
     pathname.startsWith('/branding') ||

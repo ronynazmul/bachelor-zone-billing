@@ -36,10 +36,26 @@ BEGIN
     RAISE EXCEPTION 'This account is already an active administrator.';
   END IF;
 
-  UPDATE public.profiles
-  SET account_status = 'approved',
-      phone = COALESCE(phone, p_contact_phone)
-  WHERE id = v_uid;
+  -- Safety net: ensure a profile row exists even if user registered before trigger setup
+  INSERT INTO public.profiles (id, full_name, email, phone, account_status)
+  SELECT
+    u.id,
+    COALESCE(
+      NULLIF(TRIM(u.raw_user_meta_data ->> 'full_name'), ''),
+      SPLIT_PART(COALESCE(u.email, u.phone, 'Primary Admin'), '@', 1)
+    ),
+    u.email,
+    COALESCE(u.phone, p_contact_phone),
+    'approved'
+  FROM auth.users u
+  WHERE u.id = v_uid
+  ON CONFLICT (id) DO UPDATE
+    SET account_status = 'approved',
+        phone = COALESCE(public.profiles.phone, EXCLUDED.phone);
+
+  INSERT INTO public.notification_preferences (user_id)
+  VALUES (v_uid)
+  ON CONFLICT (user_id) DO NOTHING;
 
   INSERT INTO public.mess_groups (name, slug, primary_admin_id)
   VALUES (TRIM(p_mess_name), LOWER(TRIM(p_mess_slug)), v_uid)
