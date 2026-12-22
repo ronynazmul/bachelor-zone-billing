@@ -1,6 +1,11 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useSyncExternalStore,
+} from 'react';
 import { TRANSLATIONS } from '@/lib/i18n/translations';
 import { playAppSound, type SoundCue } from '@/lib/sound/engine';
 import type { LanguageCode } from '@/types/database';
@@ -30,91 +35,119 @@ interface StoredPrefs {
   reducedMotion: boolean;
 }
 
-function readInitialPreferences(): StoredPrefs {
-  const fallback: StoredPrefs = {
-    lang: 'bn',
-    soundEnabled: true,
-    vibrationEnabled: true,
-    reducedMotion: false,
+const SERVER_DEFAULT_PREFS: StoredPrefs = Object.freeze({
+  lang: 'bn',
+  soundEnabled: true,
+  vibrationEnabled: true,
+  reducedMotion: false,
+});
+
+let cachedRawJson: string | null = null;
+let cachedParsedPrefs: StoredPrefs = SERVER_DEFAULT_PREFS;
+const listeners = new Set<() => void>();
+
+function subscribePrefs(callback: () => void) {
+  listeners.add(callback);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === STORAGE_KEY) callback();
   };
-  if (typeof window === 'undefined') return fallback;
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', onStorage);
+  }
+  return () => {
+    listeners.delete(callback);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', onStorage);
+    }
+  };
+}
+
+function getClientPrefsSnapshot(): StoredPrefs {
+  if (typeof window === 'undefined') return SERVER_DEFAULT_PREFS;
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved) as Partial<StoredPrefs>;
-      return {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === cachedRawJson && raw !== null) {
+      return cachedParsedPrefs;
+    }
+    cachedRawJson = raw;
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<StoredPrefs>;
+      cachedParsedPrefs = {
         lang: parsed.lang === 'bn' || parsed.lang === 'en' ? parsed.lang : 'bn',
         soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
         vibrationEnabled:
           typeof parsed.vibrationEnabled === 'boolean' ? parsed.vibrationEnabled : true,
         reducedMotion: typeof parsed.reducedMotion === 'boolean' ? parsed.reducedMotion : false,
       };
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return { ...fallback, reducedMotion: true };
+      return cachedParsedPrefs;
     }
   } catch {
     // Ignore storage read errors
   }
-  return fallback;
+  cachedParsedPrefs = SERVER_DEFAULT_PREFS;
+  return cachedParsedPrefs;
 }
 
-export function AppPreferencesProvider({ children }: { children: React.ReactNode }) {
-  const [prefs, setPrefs] = useState<StoredPrefs>(readInitialPreferences);
+function getServerPrefsSnapshot(): StoredPrefs {
+  return SERVER_DEFAULT_PREFS;
+}
 
-  const updatePrefs = useCallback((patch: Partial<StoredPrefs>) => {
-    setPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage write quota errors
-      }
-      return next;
-    });
+function writeClientPrefs(next: StoredPrefs) {
+  try {
+    const raw = JSON.stringify(next);
+    cachedRawJson = raw;
+    cachedParsedPrefs = next;
+    localStorage.setItem(STORAGE_KEY, raw);
+  } catch {
+    // Ignore storage quota errors
+  }
+  listeners.forEach((fn) => fn());
+}
+
+/**
+ * Hydration-safe Preferences Provider using React 19 `useSyncExternalStore`.
+ * Server render and initial client hydration both strictly receive `SERVER_DEFAULT_PREFS`,
+ * eliminating React Error #418 hydration mismatches while syncing `localStorage` seamlessly.
+ */
+export function AppPreferencesProvider({ children }: { children: React.ReactNode }) {
+  const prefs = useSyncExternalStore(
+    subscribePrefs,
+    getClientPrefsSnapshot,
+    getServerPrefsSnapshot
+  );
+
+  const setLang = useCallback((nextLang: LanguageCode) => {
+    const curr = getClientPrefsSnapshot();
+    writeClientPrefs({ ...curr, lang: nextLang });
   }, []);
 
-  const setLang = useCallback(
-    (nextLang: LanguageCode) => {
-      updatePrefs({ lang: nextLang });
-    },
-    [updatePrefs]
-  );
-
   const toggleLang = useCallback(() => {
-    updatePrefs({ lang: prefs.lang === 'bn' ? 'en' : 'bn' });
-  }, [prefs.lang, updatePrefs]);
+    const curr = getClientPrefsSnapshot();
+    writeClientPrefs({ ...curr, lang: curr.lang === 'bn' ? 'en' : 'bn' });
+  }, []);
 
-  const setSoundEnabled = useCallback(
-    (enabled: boolean) => {
-      updatePrefs({ soundEnabled: enabled });
-    },
-    [updatePrefs]
-  );
+  const setSoundEnabled = useCallback((enabled: boolean) => {
+    const curr = getClientPrefsSnapshot();
+    writeClientPrefs({ ...curr, soundEnabled: enabled });
+  }, []);
 
-  const setVibrationEnabled = useCallback(
-    (enabled: boolean) => {
-      updatePrefs({ vibrationEnabled: enabled });
-    },
-    [updatePrefs]
-  );
+  const setVibrationEnabled = useCallback((enabled: boolean) => {
+    const curr = getClientPrefsSnapshot();
+    writeClientPrefs({ ...curr, vibrationEnabled: enabled });
+  }, []);
 
-  const setReducedMotion = useCallback(
-    (enabled: boolean) => {
-      updatePrefs({ reducedMotion: enabled });
-    },
-    [updatePrefs]
-  );
+  const setReducedMotion = useCallback((enabled: boolean) => {
+    const curr = getClientPrefsSnapshot();
+    writeClientPrefs({ ...curr, reducedMotion: enabled });
+  }, []);
 
-  const triggerSound = useCallback(
-    (cue: SoundCue) => {
-      playAppSound(cue, {
-        soundEnabled: prefs.soundEnabled,
-        vibrationEnabled: prefs.vibrationEnabled,
-      });
-    },
-    [prefs.soundEnabled, prefs.vibrationEnabled]
-  );
+  const triggerSound = useCallback((cue: SoundCue) => {
+    const curr = getClientPrefsSnapshot();
+    playAppSound(cue, {
+      soundEnabled: curr.soundEnabled,
+      vibrationEnabled: curr.vibrationEnabled,
+    });
+  }, []);
 
   return (
     <PreferencesContext.Provider
