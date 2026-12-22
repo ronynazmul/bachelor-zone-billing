@@ -10,11 +10,14 @@ import { formatBDT, toBengaliDigits } from '@/lib/utils';
 describe('Phase 1 — Foundation, Branding Constants & Validators', () => {
   it('enforces immutable permanent developer team constants (Part 24)', () => {
     expect(DEVELOPER_TEAM).toHaveLength(2);
-    expect(DEVELOPER_TEAM[0].name).toBe('Md Rafiul Iadayen');
-    expect(DEVELOPER_TEAM[0].email).toBe('rafiulshawon310@gmail.com');
+    expect(DEVELOPER_TEAM[0].name).toBe('Md Nazmul Islam');
+    expect(DEVELOPER_TEAM[0].devNumber).toBe('02');
+    expect(DEVELOPER_TEAM[0].isLeader).toBe(true);
+    expect(DEVELOPER_TEAM[0].email).toBe('md.nazmul.islam4748@gmail.com');
     expect(DEVELOPER_TEAM[0].university).toBe('Daffodil International University');
-    expect(DEVELOPER_TEAM[1].name).toBe('Md Nazmul Islam');
-    expect(DEVELOPER_TEAM[1].email).toBe('md.nazmul.islam4748@gmail.com');
+    expect(DEVELOPER_TEAM[1].name).toBe('Md Rafiul Iadayen');
+    expect(DEVELOPER_TEAM[1].devNumber).toBe('01');
+    expect(DEVELOPER_TEAM[1].email).toBe('rafiulshawon310@gmail.com');
     expect(Object.isFrozen(DEVELOPER_TEAM)).toBe(true);
     expect(Object.isFrozen(DEVELOPER_TEAM[0])).toBe(true);
   });

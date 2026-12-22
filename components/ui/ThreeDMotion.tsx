@@ -54,6 +54,9 @@ export function Tilt3DCard({
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (reducedMotion || !ref.current) return;
+    // Avoid tilting while typing or tapping interactive form controls so mobile button clicks never miss!
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, button, select, textarea, a, label')) return;
     const rect = ref.current.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
     const px = (e.clientX - rect.left) / rect.width;
@@ -91,7 +94,6 @@ export function Tilt3DCard({
         ref={ref}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        whileTap={{ scale: 0.985 }}
         style={{
           rotateX,
           rotateY,

@@ -2,8 +2,19 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { AlertCircle, CheckCircle2, Globe2, Home, Lock, Mail, Phone, User } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Globe2,
+  Home,
+  Lock,
+  Mail,
+  Phone,
+  User,
+} from 'lucide-react';
 import { BrandLogo } from '@/components/branding/BrandLogo';
 import { useAppPreferences } from '@/components/providers/AppPreferencesProvider';
 import { Ambient3DBackdrop, Tilt3DCard } from '@/components/ui/ThreeDMotion';
@@ -17,14 +28,13 @@ interface MessOption {
 }
 
 export default function RegisterPage() {
-  const router = useRouter();
   const { lang, t, toggleLang, triggerSound } = useAppPreferences();
 
-  const [authChannel, setAuthChannel] = useState<'email' | 'phone'>('email');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [messList, setMessList] = useState<MessOption[]>([]);
   const [selectedMessId, setSelectedMessId] = useState<string>('');
   const [loading, setLoading] = useState(false);
@@ -66,7 +76,18 @@ export default function RegisterPage() {
       return;
     }
 
+    if (password.length < 6) {
+      triggerSound('error');
+      setErrorMsg(
+        lang === 'bn'
+          ? 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'
+          : 'Password must be at least 6 characters.'
+      );
+      return;
+    }
+
     const normalizedPhone = normalizeBangladeshPhone(phone);
+    const cleanEmail = email.trim().toLowerCase();
     const supabase = createSupabaseBrowserClient();
     setLoading(true);
 
@@ -76,61 +97,77 @@ export default function RegisterPage() {
           ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')
           : window.location.origin;
 
-      const signUpPayload =
-        authChannel === 'phone'
-          ? {
-              phone: normalizedPhone,
-              password,
-              options: {
-                data: {
-                  full_name: fullName.trim(),
-                  phone: normalizedPhone,
-                  requested_mess_id: selectedMessId || null,
-                },
-              },
-            }
-          : {
-              email: email.trim(),
-              password,
-              options: {
-                emailRedirectTo: `${appOrigin}/auth/callback?next=/dashboard`,
-                data: {
-                  full_name: fullName.trim(),
-                  phone: normalizedPhone,
-                  requested_mess_id: selectedMessId || null,
-                },
-              },
-            };
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          emailRedirectTo: `${appOrigin}/auth/callback?next=/dashboard`,
+          data: {
+            full_name: fullName.trim(),
+            phone: normalizedPhone,
+            requested_mess_id: selectedMessId || null,
+          },
+        },
+      });
 
-      const { data, error } = await supabase.auth.signUp(signUpPayload);
       if (error) throw error;
 
-      // If a session is immediately active and a target mess exists, submit pending membership request
-      if (data.session && data.user && selectedMessId) {
-        await supabase.from('mess_memberships').insert({
-          mess_id: selectedMessId,
-          user_id: data.user.id,
-          role: 'member',
-          approval_status: 'pending',
-          membership_status: 'pending',
+      // Because our DB trigger auto-confirms email_confirmed_at BEFORE INSERT,
+      // ensure an active session is established immediately even if signUp didn't return one directly.
+      let activeSession = data.session;
+      if (!activeSession) {
+        const signInRes = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
         });
+        if (!signInRes.error && signInRes.data.session) {
+          activeSession = signInRes.data.session;
+        }
       }
 
-      triggerSound('request_submitted');
+      if (activeSession && selectedMessId) {
+        await supabase
+          .from('mess_memberships')
+          .upsert(
+            {
+              mess_id: selectedMessId,
+              user_id: activeSession.user.id,
+              role: 'member',
+              approval_status: 'pending',
+              membership_status: 'pending',
+            },
+            { onConflict: 'mess_id,user_id' }
+          );
+      }
 
-      if (data.session) {
-        router.push('/dashboard');
-        router.refresh();
-      } else {
+      triggerSound('approved');
+
+      if (activeSession) {
         setSuccessMsg(
           lang === 'bn'
-            ? 'রেজিস্ট্রেশন সফল হয়েছে! আপনার ইমেইল/মোবাইল ভেরিফাই করুন। ভেরিফিকেশনের পর অ্যাকাউন্টটি অ্যাডমিন অনুমোদনের (Pending Approval) তালিকায় যুক্ত হবে।'
-            : 'Registration submitted! Please verify your email/phone; once signed in, your account enters Pending Approval until the Mess Admin approves your Joining Date.'
+            ? 'অ্যাকাউন্ট তৈরি সফল হয়েছে! ড্যাশবোর্ডে প্রবেশ করা হচ্ছে...'
+            : 'Account created! Redirecting to dashboard...'
         );
+        window.location.assign('/dashboard');
+        return;
       }
+
+      setSuccessMsg(
+        lang === 'bn'
+          ? 'রেজিস্ট্রেশন সম্পন্ন হয়েছে! এখন লগইন পেজ থেকে প্রবেশ করুন।'
+          : 'Registration complete! You can now sign in.'
+      );
+      window.location.assign('/login');
     } catch (err) {
       triggerSound('error');
-      setErrorMsg(err instanceof Error ? err.message : 'Registration failed.');
+      const raw = err instanceof Error ? err.message : 'Registration failed.';
+      const friendly =
+        raw.toLowerCase().includes('already registered')
+          ? lang === 'bn'
+            ? 'এই ইমেইল দিয়ে ইতিমধ্যেই অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে লগইন করুন।'
+            : 'An account with this email already exists. Please sign in.'
+          : raw;
+      setErrorMsg(friendly);
     } finally {
       setLoading(false);
     }
@@ -139,10 +176,16 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen flex flex-col justify-center items-center px-4 py-8 relative">
       <Ambient3DBackdrop />
-      <Tilt3DCard maxTilt={7} depthZ={16} className="w-full max-w-lg rounded-[30px] p-6 sm:p-8">
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/">
-            <BrandLogo variant="header-dark" size="sm" />
+
+      <div className="w-full max-w-lg">
+        <div className="flex items-center justify-between mb-4 px-1">
+          <Link
+            href="/"
+            onClick={() => triggerSound('click')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900/80 text-slate-300 border border-slate-800"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-sky-400" />
+            {lang === 'bn' ? 'হোম' : 'Home'}
           </Link>
           <button
             type="button"
@@ -150,180 +193,164 @@ export default function RegisterPage() {
               triggerSound('click');
               toggleLang();
             }}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-sky-300 border border-slate-700"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900/90 text-sky-300 border border-sky-500/30"
           >
             <Globe2 className="w-3.5 h-3.5" />
             {t.switchLang}
           </button>
         </div>
 
-        <h1 className="text-xl sm:text-2xl font-extrabold text-white">{t.auth.registerTitle}</h1>
-        <p className="text-xs sm:text-sm text-slate-400 mt-1">
-          {lang === 'bn'
-            ? 'অ্যাডমিন অনুমোদনের পর আপনার Joining Date থেকে মিল ও বিলিং হিসাব শুরু হবে।'
-            : 'Your meal sheet and billing calculations start strictly from your Admin-assigned Joining Date.'}
-        </p>
-
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-900/80 border border-slate-800 mt-5">
-          <button
-            type="button"
-            onClick={() => setAuthChannel('email')}
-            className={`py-2 rounded-lg text-xs font-bold transition ${
-              authChannel === 'email'
-                ? 'bg-sky-500/25 text-sky-200 border border-sky-400/40'
-                : 'text-slate-400'
-            }`}
-          >
-            {lang === 'bn' ? 'ইমেইল + বিডি মোবাইল' : 'Email + BD Mobile'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setAuthChannel('phone')}
-            className={`py-2 rounded-lg text-xs font-bold transition ${
-              authChannel === 'phone'
-                ? 'bg-sky-500/25 text-sky-200 border border-sky-400/40'
-                : 'text-slate-400'
-            }`}
-          >
-            {lang === 'bn' ? 'এসএমএস ফোন রেজিস্ট্রেশন' : 'Direct SMS Phone Auth'}
-          </button>
-        </div>
-
-        {authChannel === 'phone' && (
-          <p className="mt-3 text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-400/25 rounded-xl p-2.5">
-            {t.auth.smsProviderNotice}
-          </p>
-        )}
-
-        {errorMsg && (
-          <div className="mt-4 flex items-start gap-2.5 p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs text-rose-200">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-            <span>{errorMsg}</span>
+        <Tilt3DCard maxTilt={6} depthZ={12} className="rounded-[30px] p-6 sm:p-8">
+          <div className="flex flex-col items-center text-center mb-4">
+            <BrandLogo variant="icon" size="md" className="mb-3" />
+            <h1 className="text-xl sm:text-2xl font-black text-white">{t.auth.registerTitle}</h1>
+            <p className="text-xs text-slate-400 mt-1">
+              {lang === 'bn'
+                ? 'ইমেইল ও বাংলাদেশি মোবাইল নম্বর দিয়ে রেজিস্ট্রেশন করুন — পরে ইমেইল বা মোবাইল যেকোনোটি দিয়েই লগইন করতে পারবেন।'
+                : 'Register with Email & BD Mobile — afterwards you can sign in using either Email or Mobile!'}
+            </p>
           </div>
-        )}
 
-        {successMsg && (
-          <div className="mt-4 flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-200">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleRegister} className="mt-5 space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              {t.auth.fullNameLabel}
-            </label>
-            <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder={lang === 'bn' ? 'যেমন: তানভীর আহমেদ' : 'e.g., Tanvir Ahmed'}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400"
-              />
+          {errorMsg && (
+            <div className="mt-4 flex items-start gap-2.5 p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs text-rose-200">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
             </div>
-          </div>
+          )}
 
-          {authChannel === 'email' && (
+          {successMsg && (
+            <div className="mt-4 flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-200">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleRegister} className="mt-5 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                {t.auth.emailLabel}
+              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                {t.auth.fullNameLabel}
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                <User className="w-4 h-4 text-sky-400 absolute left-3.5 top-3.5" />
                 <input
-                  type="email"
+                  type="text"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="resident@diu.edu.bd"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400"
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder={lang === 'bn' ? 'যেমন: মো. নাজমুল ইসলাম' : 'e.g., Md Nazmul Islam'}
+                  className="w-full pl-10 pr-4 py-3 rounded-2xl bg-slate-950/85 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400"
                 />
               </div>
             </div>
-          )}
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              {t.auth.phoneLabel}
-            </label>
-            <div className="relative">
-              <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-              <input
-                type="tel"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="017XXXXXXXX / +88017XXXXXXXX"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400"
-              />
-            </div>
-          </div>
-
-          {messList.length > 0 && (
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                {t.auth.selectMessLabel}
+              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                {t.auth.emailLabel}
               </label>
               <div className="relative">
-                <Home className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                <select
-                  value={selectedMessId}
-                  onChange={(e) => setSelectedMessId(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400"
-                >
-                  {messList.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                  <option value="">
-                    {lang === 'bn'
-                      ? '+ নতুন মেস তৈরি করব (প্রাইমারি অ্যাডমিন হিসেবে)'
-                      : '+ Initialize a New Mess (as Primary Admin)'}
-                  </option>
-                </select>
+                <Mail className="w-4 h-4 text-sky-400 absolute left-3.5 top-3.5" />
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="resident@diu.edu.bd"
+                  className="w-full pl-10 pr-4 py-3 rounded-2xl bg-slate-950/85 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400"
+                />
               </div>
             </div>
-          )}
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              {t.auth.passwordLabel}
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={lang === 'bn' ? 'কমপক্ষে ৮ অক্ষর' : 'Minimum 8 characters'}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400"
-              />
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                {t.auth.phoneLabel}
+              </label>
+              <div className="relative">
+                <Phone className="w-4 h-4 text-sky-400 absolute left-3.5 top-3.5" />
+                <input
+                  type="tel"
+                  required
+                  autoComplete="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="017XXXXXXXX / +88017XXXXXXXX"
+                  className="w-full pl-10 pr-4 py-3 rounded-2xl bg-slate-950/85 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400"
+                />
+              </div>
             </div>
-          </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 rounded-xl text-sm font-bold text-white btn-glossy disabled:opacity-60"
-          >
-            {loading ? '...' : t.auth.registerBtn}
-          </button>
-        </form>
+            {messList.length > 0 && (
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                  {t.auth.selectMessLabel}
+                </label>
+                <div className="relative">
+                  <Home className="w-4 h-4 text-sky-400 absolute left-3.5 top-3.5" />
+                  <select
+                    value={selectedMessId}
+                    onChange={(e) => setSelectedMessId(e.target.value)}
+                    className="w-full pl-10 pr-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400"
+                  >
+                    {messList.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                    <option value="">
+                      {lang === 'bn'
+                        ? '+ নতুন মেস তৈরি করব (প্রাইমারি অ্যাডমিন হিসেবে)'
+                        : '+ Initialize a New Mess (as Primary Admin)'}
+                    </option>
+                  </select>
+                </div>
+              </div>
+            )}
 
-        <p className="mt-6 text-center text-xs text-slate-400">
-          {lang === 'bn' ? 'ইতিমধ্যে অ্যাকাউন্ট আছে?' : 'Already registered?'}{' '}
-          <Link href="/login" className="text-sky-400 font-semibold hover:underline">
-            {t.auth.loginBtn}
-          </Link>
-        </p>
-      </Tilt3DCard>
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                {t.auth.passwordLabel}
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-sky-400 absolute left-3.5 top-3.5" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={lang === 'bn' ? 'কমপক্ষে ৬ অক্ষর' : 'Minimum 6 characters'}
+                  className="w-full pl-10 pr-11 py-3 rounded-2xl bg-slate-950/85 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label="Toggle password visibility"
+                  className="absolute right-3 top-3 text-slate-400 hover:text-sky-300"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3.5 rounded-2xl text-sm font-black text-white btn-glossy disabled:opacity-60 cursor-pointer"
+            >
+              {loading ? '...' : t.auth.registerBtn}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-xs text-slate-400">
+            {lang === 'bn' ? 'ইতিমধ্যে অ্যাকাউন্ট আছে?' : 'Already registered?'}{' '}
+            <Link href="/login" className="text-sky-400 font-extrabold hover:underline">
+              {t.auth.loginBtn}
+            </Link>
+          </p>
+        </Tilt3DCard>
+      </div>
     </div>
   );
 }
